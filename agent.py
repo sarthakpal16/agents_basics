@@ -1,23 +1,34 @@
-
 # agent.py
 
 import anthropic
 import os
 from dotenv import load_dotenv
 from tools import TOOLS, TOOL_SCHEMAS
+from memory import save_memory
 
-load_dotenv()  # Loads your .env file
+load_dotenv()
 
 client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
 SYSTEM_PROMPT = """You are a helpful assistant with access to tools.
 Think step by step. Use tools when you need real information.
+Remember details the user shares — they may refer to them later.
 Always give a clear final answer once you have what you need."""
 
-def run_agent(user_message: str) -> str:
+
+def run_agent(user_message: str, messages: list) -> tuple[str, list]:
+    """
+    Run one turn of the agent.
+    
+    Takes the current message history and returns:
+    - The agent's final response text
+    - The updated message history
+    """
     print(f"\n👤 User: {user_message}\n")
 
-    messages = [{"role": "user", "content": user_message}]
+    # Add the new user message to history
+    messages.append({"role": "user", "content": user_message})
+
     max_iterations = 10
 
     for iteration in range(max_iterations):
@@ -30,18 +41,27 @@ def run_agent(user_message: str) -> str:
             tools=TOOL_SCHEMAS,
             messages=messages
         )
-        # print(response)
 
         print(f"   Stop reason: {response.stop_reason}")
 
-        # LLM is done
+        # LLM is done — extract final answer
         if response.stop_reason == "end_turn":
             final_text = ""
             for block in response.content:
                 if hasattr(block, "text"):
                     final_text = block.text
+
+            # Save assistant response to history
+            messages.append({
+                "role": "assistant",
+                "content": final_text
+            })
+
+            # Persist to file
+            save_memory(messages)
+
             print(f"\n🤖 Agent: {final_text}\n")
-            return final_text
+            return final_text, messages
 
         # LLM wants to use a tool
         if response.stop_reason == "tool_use":
@@ -61,7 +81,7 @@ def run_agent(user_message: str) -> str:
                     except Exception as e:
                         result = f"Tool error: {str(e)}"
 
-                    print(f"   📦 Result: {result}")
+                    print(f"   📦 Result: {result[:200]}...")  # Preview only
 
                     tool_results.append({
                         "type": "tool_result",
@@ -70,6 +90,5 @@ def run_agent(user_message: str) -> str:
                     })
 
             messages.append({"role": "user", "content": tool_results})
-            # print(messages)
-    
-    return "Agent hit max iterations without finishing."
+
+    return "Agent hit max iterations.", messages
