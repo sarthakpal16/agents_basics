@@ -1,0 +1,9 @@
+# My AI Notes
+
+RAG stands for Retrieval Augmented Generation.
+It is a technique where an AI agent searches a knowledge base
+before answering a question, so answers are grounded in real data
+rather than just the model's training.
+
+Agents use a loop of reasoning and tool use to complete tasks.
+The ReAct pattern combines reasoning with acting on tool results.

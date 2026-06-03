@@ -5,10 +5,13 @@ import requests
 from bs4 import BeautifulSoup
 from tavily import TavilyClient
 from dotenv import load_dotenv
+from ingestion import *
+from vector_store import VectorStore
 
 load_dotenv()
 
 tavily = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
+vector_base = VectorStore()
 
 # ─────────────────────────────────────────
 # TOOL FUNCTIONS
@@ -110,6 +113,57 @@ def read_webpage(url: str) -> str:
     except Exception as e:
         return f"Webpage error: {str(e)}"
 
+def ingest_document(path_or_url: str) -> str:
+    """
+    Ingest a file or URL into the vector store.
+    The agent calls this when the user wants to add a document.
+    """
+    # Detect whether it's a URL or a file path
+    if path_or_url.startswith("http://") or path_or_url.startswith("https://"):
+        return ingest_url(path_or_url, vector_base)
+    else:
+        return ingest_file(path_or_url, vector_base)
+
+
+def search_documents(query: str) -> str:
+    """
+    Search the vector store for chunks relevant to a query.
+    The agent calls this when the user asks about their stored documents.
+    """
+    results = vector_base.search(query, n_results=4)
+
+    if not results:
+        return (
+            "No relevant documents found. "
+            "Try ingesting some documents first using the ingest_document tool."
+        )
+
+    # Format results so the agent can reason about them clearly
+    formatted = []
+    for i, result in enumerate(results):
+        formatted.append(
+            f"Result {i + 1}:\n"
+            f"Source: {result['source']} (chunk {result['chunk']})\n"
+            f"Relevance: {result['similarity']}\n"
+            f"Content: {result['text']}\n"
+        )
+
+    return "\n---\n".join(formatted)
+
+
+def list_documents() -> str:
+    """
+    List all documents currently stored in the vector store.
+    The agent calls this when the user asks what has been ingested.
+    """
+    docs = vector_base.list_documents()
+
+    if not docs:
+        return "No documents ingested yet."
+
+    doc_list = "\n".join(f"  - {doc}" for doc in docs)
+    return f"Ingested documents:\n{doc_list}"
+
 
 # ─────────────────────────────────────────
 # REGISTRY — maps names to functions
@@ -120,6 +174,9 @@ TOOLS = {
     "calculate": calculate,
     "get_weather": get_weather,
     "read_webpage": read_webpage,
+    "ingest_document":  ingest_document,
+    "search_documents": search_documents,
+    "list_documents":   list_documents,
 }
 
 
@@ -170,6 +227,51 @@ TOOL_SCHEMAS = [
                 "url": {"type": "string", "description": "The full URL of the webpage to read"}
             },
             "required": ["url"]
+        }
+    },
+    {
+        "name": "ingest_document",
+        "description": (
+            "Ingest a document into your personal knowledge base. "
+            "Accepts a local file path (.txt, .md, .pdf) or a URL. "
+            "Use this when the user wants to add or store a document."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "path_or_url": {
+                    "type": "string",
+                    "description": "A local file path like './notes.pdf' or a full URL"
+                }
+            },
+            "required": ["path_or_url"]
+        }
+    },
+    {
+        "name": "search_documents",
+        "description": (
+            "Search your personal knowledge base for information. "
+            "Use this when the user asks a question that might be answered "
+            "by their stored documents, notes, or ingested URLs."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "The question or topic to search for"
+                }
+            },
+            "required": ["query"]
+        }
+    },
+    {
+        "name": "list_documents",
+        "description": "List all documents currently stored in the knowledge base.",
+        "input_schema": {
+            "type": "object",
+            "properties": {},
+            "required": []
         }
     }
 ]
