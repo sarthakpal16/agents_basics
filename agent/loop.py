@@ -1,25 +1,19 @@
-# agent.py
+# agent/loop.py
 
 import anthropic
-import os
-from dotenv import load_dotenv
+
+from config import ANTHROPIC_API_KEY, CHAT_MODEL
 from tools import TOOLS, TOOL_SCHEMAS
 from memory import save_memory
+from agent.prompts import SYSTEM_PROMPT
 
-load_dotenv()
-
-client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
-
-SYSTEM_PROMPT = """You are a helpful assistant with access to tools.
-Think step by step. Use tools when you need real information.
-Remember details the user shares — they may refer to them later.
-Always give a clear final answer once you have what you need."""
+client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
 
 
 def run_agent(user_message: str, messages: list) -> tuple[str, list]:
     """
     Run one turn of the agent.
-    
+
     Takes the current message history and returns:
     - The agent's final response text
     - The updated message history
@@ -35,7 +29,7 @@ def run_agent(user_message: str, messages: list) -> tuple[str, list]:
         print(f"🔄 Iteration {iteration + 1}")
 
         response = client.messages.create(
-            model="claude-opus-4-5",
+            model=CHAT_MODEL,
             max_tokens=1024,
             system=SYSTEM_PROMPT,
             tools=TOOL_SCHEMAS,

@@ -1,14 +1,12 @@
-# ingestion.py
+# rag/ingestion.py
 
 import os
-from vector_store import VectorStore
 
-# ─────────────────────────────────────────
-# CONSTANTS
-# ─────────────────────────────────────────
+import requests
+from bs4 import BeautifulSoup
 
-CHUNK_SIZE    = 500   # Max words per chunk
-CHUNK_OVERLAP = 50    # Words shared between adjacent chunks
+from config import CHUNK_SIZE, CHUNK_OVERLAP
+from rag.vector_store import VectorStore
 
 
 # ─────────────────────────────────────────
@@ -124,9 +122,6 @@ def ingest_url(url: str, vector_store: VectorStore) -> str:
     Ingest a webpage by URL.
     Reuses the read_webpage tool logic, then chunks and stores it.
     """
-    import requests
-    from bs4 import BeautifulSoup
-
     print(f"\n🌐 Fetching '{url}'...")
 
     try:

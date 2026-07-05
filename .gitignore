@@ -2,5 +2,6 @@
 .DS_Store
 venv/
 __pycache__/
-memory.json
-chroma_db/
+
+# All runtime state lives under data/
+data/

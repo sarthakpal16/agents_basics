@@ -1,16 +1,17 @@
-# memory.py
+# memory/store.py
 
 import json
 import os
 from datetime import datetime
 
-MEMORY_FILE = "memory.json"
+from config import MEMORY_FILE
+
 
 def load_memory() -> list:
     """Load conversation history from file."""
     if not os.path.exists(MEMORY_FILE):
         return []
-    
+
     try:
         with open(MEMORY_FILE, "r") as f:
             data = json.load(f)

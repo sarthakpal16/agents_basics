@@ -1,21 +1,11 @@
-# vector_store.py
+# rag/vector_store.py
 
-import os
 import openai
 import chromadb
-from dotenv import load_dotenv
 
-load_dotenv()
+from config import OPENAI_API_KEY, CHROMA_DIR, COLLECTION_NAME, EMBEDDING_MODEL
 
-openai.api_key = os.getenv("OPEN_AI_API_KEY")
-
-# ─────────────────────────────────────────
-# CONSTANTS
-# ─────────────────────────────────────────
-
-EMBEDDING_MODEL = "text-embedding-3-small"
-COLLECTION_NAME = "second_brain"
-CHROMA_FOLDER   = "./chroma_db"  # Where ChromaDB stores data locally
+openai.api_key = OPENAI_API_KEY
 
 
 # ─────────────────────────────────────────
@@ -26,7 +16,7 @@ class VectorStore:
 
     def __init__(self):
         # Connect to ChromaDB — creates the folder if it doesn't exist
-        self.client = chromadb.PersistentClient(path=CHROMA_FOLDER)
+        self.client = chromadb.PersistentClient(path=str(CHROMA_DIR))
 
         # A collection is like a table in a regular database
         self.collection = self.client.get_or_create_collection(

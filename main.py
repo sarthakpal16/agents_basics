@@ -14,7 +14,7 @@ def chat():
     else:
         print("🤖 Second Brain Agent ready!\n")
         print("   Things you can try:")
-        print("   - 'ingest this file: ./notes.txt'")
+        print("   - 'ingest this file: ./docs/notes.txt'")
         print("   - 'ingest this url: https://en.wikipedia.org/wiki/Retrieval-augmented_generation'")
         print("   - 'what documents do I have?'")
         print("   - 'what does my knowledge base say about X?'")
